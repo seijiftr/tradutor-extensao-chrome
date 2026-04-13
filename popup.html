@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Tradutor Local</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { width: 310px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 13px; color: #1a202c; background: #fff; }
+    .header { padding: 14px 16px 12px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .logo { width: 32px; height: 32px; background: #2f855a; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 15px; color: white; }
+    .app-name { font-weight: 700; font-size: 14px; }
+    .app-sub  { font-size: 11px; color: #718096; }
+    .badge-free { font-size: 10px; font-weight: 700; background: #c6f6d5; color: #276749; padding: 2px 7px; border-radius: 999px; }
+    .toggle-wrap { display: flex; align-items: center; gap: 6px; }
+    .toggle-label { font-size: 11px; color: #718096; }
+    .toggle { position: relative; width: 36px; height: 20px; }
+    .toggle input { display: none; }
+    .toggle-slider { position: absolute; inset: 0; background: #cbd5e0; border-radius: 999px; cursor: pointer; transition: background 0.2s; }
+    .toggle-slider::before { content: ''; position: absolute; width: 14px; height: 14px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: transform 0.2s; }
+    .toggle input:checked + .toggle-slider { background: #38a169; }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(16px); }
+    .ollama-status { margin: 12px 16px 0; padding: 9px 12px; border-radius: 8px; font-size: 12px; display: flex; align-items: center; gap: 8px; }
+    .ollama-status.ok      { background: #f0fff4; color: #276749; border: 1px solid #9ae6b4; }
+    .ollama-status.error   { background: #fff5f5; color: #c53030; border: 1px solid #feb2b2; }
+    .ollama-status.loading { background: #ebf8ff; color: #2b6cb0; border: 1px solid #90cdf4; }
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+    .ok .status-dot    { background: #38a169; }
+    .error .status-dot { background: #e53e3e; }
+    .loading .status-dot { background: #3182ce; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+    .body { padding: 14px 16px; display: flex; flex-direction: column; gap: 13px; }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    label { font-size: 11px; font-weight: 600; color: #4a5568; text-transform: uppercase; letter-spacing: 0.04em; }
+    select { width: 100%; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; font-family: inherit; color: #1a202c; background: #f7fafc; outline: none; }
+    select:focus { border-color: #38a169; background: #fff; box-shadow: 0 0 0 3px rgba(56,161,105,0.15); }
+    .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+    .model-btn { padding: 7px 6px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f7fafc; color: #4a5568; font-size: 12px; font-family: inherit; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .model-btn:hover { border-color: #9ae6b4; background: #f0fff4; }
+    .model-btn.active { background: #f0fff4; border-color: #38a169; color: #276749; font-weight: 600; }
+    .model-name { font-size: 13px; }
+    .model-desc { font-size: 10px; opacity: 0.7; margin-top: 1px; }
+    .tone-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .tone-btn { padding: 6px 4px; border: 1px solid #e2e8f0; border-radius: 7px; background: #f7fafc; color: #4a5568; font-size: 11px; font-family: inherit; cursor: pointer; text-align: center; transition: all 0.15s; }
+    .tone-btn:hover { border-color: #90cdf4; background: #ebf8ff; }
+    .tone-btn.active { background: #ebf4ff; border-color: #3182ce; color: #2b6cb0; font-weight: 600; }
+    .hint { font-size: 11px; color: #a0aec0; line-height: 1.5; }
+    .install-box { background: #fffaf0; border: 1px solid #fbd38d; border-radius: 8px; padding: 10px 12px; font-size: 12px; color: #744210; line-height: 1.6; }
+    .install-box strong { color: #c05621; }
+    .install-box code { background: #feebc8; padding: 1px 5px; border-radius: 4px; font-family: monospace; font-size: 11px; }
+    .shortcut-box { display: flex; align-items: center; justify-content: space-between; background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px 10px; }
+    .shortcut-text { font-size: 12px; color: #4a5568; }
+    .kbd { display: inline-block; background: #fff; border: 1px solid #cbd5e0; border-radius: 4px; padding: 1px 5px; font-size: 11px; font-family: monospace; color: #2d3748; box-shadow: 0 1px 0 #cbd5e0; }
+    .save-btn { width: 100%; padding: 9px; background: #38a169; color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+    .save-btn:hover { background: #2f855a; }
+    .saved-msg { text-align: center; font-size: 12px; color: #276749; background: #f0fff4; padding: 6px; border-radius: 6px; display: none; }
+    .footer { padding: 10px 16px; border-top: 1px solid #e2e8f0; font-size: 11px; color: #a0aec0; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">T</div>
+      <div>
+        <div class="app-name">Tradutor Local <span class="badge-free">GRATIS</span></div>
+        <div class="app-sub">IA no seu PC - sem internet</div>
+      </div>
+    </div>
+    <div class="toggle-wrap">
+      <span class="toggle-label" id="toggle-text">Ativo</span>
+      <label class="toggle">
+        <input type="checkbox" id="enabled-toggle" checked>
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="ollama-status loading" id="ollama-status">
+    <div class="status-dot"></div>
+    <span id="ollama-msg">Verificando Ollama...</span>
+  </div>
+
+  <div class="body">
+    <div class="install-box" id="install-box" style="display:none">
+      <strong>Ollama nao encontrado!</strong><br>
+      1. Baixe em ollama.com e instale<br>
+      2. Abra o terminal e rode:<br>
+      <code>ollama pull gemma3</code><br>
+      3. O app fica rodando na bandeja do sistema
+    </div>
+
+    <div class="field">
+      <label>Modelo de IA</label>
+      <div class="model-grid">
+        <button class="model-btn active" data-model="gemma3" onclick="selectModel(this)">
+          <div class="model-name">gemma3</div>
+          <div class="model-desc">Google - leve</div>
+        </button>
+        <button class="model-btn" data-model="llama3.2" onclick="selectModel(this)">
+          <div class="model-name">llama3.2</div>
+          <div class="model-desc">Meta - equilibrado</div>
+        </button>
+        <button class="model-btn" data-model="mistral" onclick="selectModel(this)">
+          <div class="model-name">mistral</div>
+          <div class="model-desc">Mistral - rapido</div>
+        </button>
+        <button class="model-btn" data-model="phi4-mini" onclick="selectModel(this)">
+          <div class="model-name">phi4-mini</div>
+          <div class="model-desc">Microsoft - mini</div>
+        </button>
+      </div>
+      <span class="hint">Instale com: ollama pull nome-do-modelo</span>
+    </div>
+
+    <div class="field">
+      <label>Traduzir para</label>
+      <select id="target-lang">
+        <option value="Ingles">Ingles</option>
+        <option value="Espanhol">Espanhol</option>
+        <option value="Portugues">Portugues</option>
+        <option value="Frances">Frances</option>
+        <option value="Alemao">Alemao</option>
+        <option value="Italiano">Italiano</option>
+        <option value="Japones">Japones</option>
+        <option value="Mandarin">Mandarin</option>
+        <option value="Arabe">Arabe</option>
+        <option value="Coreano">Coreano</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Tom da traducao</label>
+      <div class="tone-grid">
+        <button class="tone-btn active" data-tone="fiel ao original">Fiel</button>
+        <button class="tone-btn" data-tone="casual e natural">Casual</button>
+        <button class="tone-btn" data-tone="formal e profissional">Formal</button>
+      </div>
+    </div>
+
+    <div class="shortcut-box">
+      <span class="shortcut-text">Atalho de teclado</span>
+      <span>
+        <span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">T</span>
+      </span>
+    </div>
+
+    <button class="save-btn" id="save-btn">Salvar configuracoes</button>
+    <div class="saved-msg" id="saved-msg">Configuracoes salvas!</div>
+  </div>
+
+  <div class="footer">Clique em qualquer caixa de texto nos sites para traduzir</div>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Arquivos do sistema operacional
+.DS_Store
+Thumbs.db
+
+# Arquivos temporários
+*.zip
+*.log
+
+# Chaves de API (NUNCA suba isso para o GitHub!)
+*.env
+.env
+config.local.js
